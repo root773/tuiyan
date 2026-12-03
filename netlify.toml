@@ -2,6 +2,11 @@
   publish = "public"
   functions = "netlify/functions"
 
+# 模型名不是密钥，但它们同时出现在 README/注释里，会被 Netlify 密钥扫描误判为泄露
+# 导致构建失败（exit code 2），这里按变量名豁免
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "MODEL_DEEP,MODEL_FAST,MODEL_UTILITY"
+
 [functions]
   node_bundler = "esbuild"
 
