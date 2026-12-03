@@ -1,0 +1,7 @@
+# 密钥与环境配置，绝不提交
+.env
+.data/
+node_modules/
+
+# 本地备份目录
+*.log

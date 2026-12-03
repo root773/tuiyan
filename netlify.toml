@@ -1,0 +1,26 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Content-Type-Options = "nosniff"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# 环境变量在 Netlify 控制台配置（Site configuration → Environment variables）：
+#   ZHIPU_API_KEY        智谱 API Key（必填）
+#   MODEL_FAST           默认 glm-4-plus（快）
+#   MODEL_DEEP           默认 glm-5.3（深度，注意 60 秒上限）
+#   MODEL_UTILITY        默认 glm-4-flash（记忆抽取/补库）
+#   SUPABASE_URL         Supabase 项目地址（必填，否则数据不落盘）
+#   SUPABASE_SERVICE_KEY Supabase service_role 密钥（必填，仅服务端使用）

@@ -1,0 +1,15 @@
+{
+  "name": "tuiyan-netlify",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "推演 · 创业想法推敲智能体（Netlify + Supabase 部署版）",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build:kb": "python scripts/build-kb.py"
+  }
+}

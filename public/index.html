@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <title>推演 · 创业想法推敲</title>
+    <meta name="description" content="用需求—情绪—特质框架，把你的创业想法拆开看。" />
+    <meta name="theme-color" content="#F7F5F1" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="推演" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232F5D50'/%3E%3Ctext x='16' y='22' font-size='17' font-family='sans-serif' fill='%23F7F5F1' text-anchor='middle'%3E推%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar" id="topbar">
+        <div class="brand">
+          <div class="mark">推</div>
+          <div class="brand-text">
+            <div class="name">推演</div>
+            <div class="sub" id="memState">正在接入…</div>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" id="newBtn" title="新开一局" aria-label="新开一局">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="menuBtn" title="记忆与历史" aria-label="记忆与历史">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <path d="M4 7h16M4 12h16M4 17h10" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="chat" id="chat" aria-live="polite"></main>
+
+      <div class="dock" id="dock">
+        <div class="chips" id="chips"></div>
+        <form class="composer" id="composer">
+          <textarea
+            id="input"
+            rows="1"
+            placeholder="说说你正在做的那个想法…"
+            autocomplete="off"
+            enterkeyhint="send"
+          ></textarea>
+          <div class="composer-bar">
+            <button type="button" class="pill" id="searchToggle" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m16 16 4 4" />
+              </svg>
+              <span>联网</span>
+            </button>
+            <div class="right">
+              <button type="button" class="pill ghost" id="depthToggle" aria-pressed="false">深度</button>
+              <button type="submit" class="send" id="sendBtn" disabled aria-label="发送">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 19V5M6 11l6-6 6 6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="drawer" id="drawer" hidden>
+      <div class="drawer-mask" id="drawerMask"></div>
+      <aside class="drawer-panel">
+        <div class="drawer-head">
+          <h2>记忆</h2>
+          <button class="icon-btn" id="drawerClose" aria-label="关闭">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <section class="panel-block">
+          <div class="block-title">记忆码</div>
+          <p class="hint">换手机、换浏览器时，用这个码把记忆接回来。</p>
+          <div class="code-row">
+            <code id="memCode">—</code>
+            <button class="mini-btn" id="copyCode">复制</button>
+          </div>
+          <button class="link-btn" id="restoreBtn">用别的记忆码恢复 →</button>
+        </section>
+
+        <section class="panel-block">
+          <div class="block-title">它记得的事</div>
+          <div id="memoryList" class="memory-list"></div>
+        </section>
+
+        <section class="panel-block">
+          <div class="block-title">之前的推演</div>
+          <div id="sessionList" class="session-list"></div>
+        </section>
+
+        <section class="panel-block" id="kbBlock">
+          <div class="block-title">知识库</div>
+          <p class="hint" id="kbSummary">加载中…</p>
+          <div id="kbAddedList" class="kb-added-list"></div>
+        </section>
+
+        <section class="panel-block">
+          <div class="block-title">设置</div>
+          <label class="row">
+            <span>联网检索</span>
+            <input type="checkbox" id="setSearch" />
+          </label>
+          <label class="row">
+            <span>深度思考（更慢、更贵）</span>
+            <input type="checkbox" id="setDepth" />
+          </label>
+          <div class="row muted-row">
+            <span>模型</span>
+            <span id="modelName" class="mono">—</span>
+          </div>
+          <div class="row muted-row">
+            <span>存储</span>
+            <span id="storageName" class="mono">—</span>
+          </div>
+        </section>
+
+        <section class="panel-block">
+          <div class="block-title">数据</div>
+          <p class="hint">
+            所有对话和记忆都存在这台电脑上，不上传任何服务器。重装系统或换电脑前，先导出备份。
+          </p>
+          <div class="btn-row">
+            <button class="mini-btn" id="exportBtn" type="button">导出备份</button>
+            <button class="mini-btn" id="importBtn" type="button">恢复备份</button>
+          </div>
+          <input type="file" id="importFile" accept=".json,application/json" hidden />
+        </section>
+
+        <div class="drawer-foot">推演 · 需求 / 情绪 / 特质</div>
+      </aside>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
