@@ -38,12 +38,22 @@ function initKB() {
       }
 
       // 落盘：模型每次补库后整体覆盖单行（upsert，幂等）
-      setExtraSink((data) => {
-        fetch(`${base}/rest/v1/kb_extra?on_conflict=id`, {
-          method: 'POST',
-          headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=minimal' },
-          body: JSON.stringify({ id: 1, data, updated_at: new Date().toISOString() }),
-        }).catch(() => {});
+      // 用 async + await：addElements 会等这里写完才继续，
+      // 保证函数在响应返回前完成 Supabase 写入（serverless 里不 await 必丢）
+      setExtraSink(async (data) => {
+        try {
+          const res = await fetch(`${base}/rest/v1/kb_extra?on_conflict=id`, {
+            method: 'POST',
+            headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=minimal' },
+            body: JSON.stringify({ id: 1, data, updated_at: new Date().toISOString() }),
+          });
+          if (!res.ok) {
+            const t = await res.text();
+            console.warn('[知识库] Supabase 落盘失败：', res.status, t.slice(0, 200));
+          }
+        } catch (err) {
+          console.warn('[知识库] Supabase 落盘异常：', err?.message || err);
+        }
       });
     } catch {
       /* Supabase 不可达时静默降级为内存增量库 */
