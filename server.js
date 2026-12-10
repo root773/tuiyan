@@ -222,7 +222,7 @@ server.on('listening', () => {
 
   const local = `http://localhost:${port}`;
   const lan = lanAddress();
-  const keyOk = Boolean(process.env.ZHIPU_API_KEY);
+  const keyOk = Boolean(process.env.DEEPSEEK_API_KEY || process.env.ZHIPU_API_KEY);
 
   console.log('');
   console.log('  推演 · 已启动');
@@ -230,8 +230,8 @@ server.on('listening', () => {
   console.log(`  本机   ${local}`);
   if (lan) console.log(`  手机   http://${lan}:${port}   （同一 Wi-Fi）`);
   console.log(`  数据   ${DB_FILE}`);
-  console.log(`  模型   ${process.env.MODEL_FAST || 'glm-4.6'} / ${process.env.MODEL_DEEP || 'glm-5.3'}`);
-  console.log(`  Key    ${keyOk ? '已配置' : '❌ 缺少 ZHIPU_API_KEY（检查 .env）'}`);
+  console.log(`  模型   ${process.env.MODEL_FAST || 'deepseek-chat'} / ${process.env.MODEL_DEEP || 'deepseek-reasoner'}`);
+  console.log(`  Key    ${keyOk ? '已配置' : '❌ 缺少 DEEPSEEK_API_KEY（检查 .env）'}`);
   console.log('  ─────────────────────────────────');
   console.log('  关闭这个窗口即停止服务。数据已自动保存。');
   console.log('');

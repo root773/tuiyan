@@ -487,12 +487,12 @@ async function send(text) {
     } else {
       const msg = String(err?.message || err);
       let tip;
-      if (/1113|余额不足|无可用资源包|recharge|insufficient/i.test(msg)) {
-        tip = '智谱账户余额不足或无可用资源包，请充值后重试。充值后深度思考（glm-5.3）即可正常使用。';
+      if (/1113|余额不足|无可用资源包|recharge|insufficient|insufficient_balance/i.test(msg)) {
+        tip = 'DeepSeek 账户余额不足，请充值后重试。充值后深度思考（deepseek-reasoner）即可正常使用。';
       } else if (/401|invalid.*key|unauthorized/i.test(msg)) {
-        tip = '智谱 Key 无效或已过期，检查 .env 或 Netlify 环境变量。';
+        tip = 'DeepSeek Key 无效或已过期，检查 .env 或 Netlify 环境变量。';
       } else if (/timeout|超时|abort/i.test(msg)) {
-        tip = '请求超时（深度模式输出较长，可能超过 60 秒上限）。可重试，或关掉深度思考再试。';
+        tip = '请求超时（深度模式思考 + 输出较长，可能超过 60 秒上限）。可重试，或关掉深度思考再试。';
       } else {
         tip = `出错了：${msg}`;
       }

@@ -40,10 +40,10 @@ Netlify 站点 → **Site configuration → Environment variables**，添加：
 
 | 变量 | 值 | 必填 |
 |---|---|---|
-| `ZHIPU_API_KEY` | 智谱 API Key | ✅ |
-| `MODEL_FAST` | `glm-4-plus` | 建议 |
-| `MODEL_DEEP` | `glm-5.3` | 建议 |
-| `MODEL_UTILITY` | `glm-4-flash` | 建议 |
+| `DEEPSEEK_API_KEY` | DeepSeek API Key | ✅ |
+| `MODEL_FAST` | `deepseek-chat` | 建议 |
+| `MODEL_DEEP` | `deepseek-reasoner` | 建议 |
+| `MODEL_UTILITY` | `deepseek-chat` | 建议 |
 | `SUPABASE_URL` | 第 1 步的 Project URL | ✅ |
 | `SUPABASE_SERVICE_KEY` | 第 1 步的 service_role 密钥 | ✅ |
 
@@ -88,6 +88,7 @@ npm run dev            # http://localhost:8787
 
 ## 已知限制
 
-- **60 秒上限**：Netlify Functions 流式响应最长 60 秒且不可配置。快答模式（glm-4-plus）通常 10-30 秒没问题；**深度模式（glm-5.3）长输出可能被截断**，截断时表现是回复到一半停止。
+- **60 秒上限**：Netlify Functions 流式响应最长 60 秒且不可配置。快答模式（deepseek-chat）通常 10-30 秒没问题；**深度模式（deepseek-reasoner）带思考链、长输出可能被截断**，截断时表现是回复到一半停止。
+- **联网搜索**：DeepSeek API 不提供联网搜索接口，已降级为不返回来源卡片；知识库匹配与创意生成不受影响。
 - **冷启动**：函数闲置后首次请求会慢 1-2 秒（加载模块 + 恢复知识库增量）。
 - **service_role 密钥只在服务端**（Netlify Function）里使用，不会下发到浏览器；所有表启用了 RLS，anon key 拿到也读不出数据。
