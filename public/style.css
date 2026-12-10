@@ -222,6 +222,28 @@ body {
   color: var(--warn);
 }
 
+/* 单条回答的导出操作 */
+.msg-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-soft);
+}
+.msg-act {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+.msg-act:hover {
+  color: var(--accent);
+}
+
 /* markdown */
 .bubble-ai p {
   margin: 0 0 10px;

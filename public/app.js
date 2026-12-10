@@ -1,3 +1,5 @@
+import { buildKBXlsx, buildDocx, downloadBlob, stamp } from './docgen.js';
+
 const $ = (id) => document.getElementById(id);
 
 const state = {
@@ -152,6 +154,24 @@ function sourcesHtml(list) {
     )
     .join('');
   return `<details class="sources"><summary>${list.length} 条来源</summary>${items}</details>`;
+}
+
+/** AI 回复下方的操作条：导出这条回答为 Word */
+function actionsHtml(text) {
+  if (!text || !text.trim()) return '';
+  return `<div class="msg-actions"><button type="button" class="msg-act" data-act="word" title="导出为 Word">导出 Word</button></div>`;
+}
+
+/** 给渲染好的 AI 气泡绑定导出按钮（传原始 markdown 文本） */
+function bindExport(el, getText) {
+  el.querySelectorAll('[data-act="word"]').forEach((btn) => {
+    btn.onclick = () => {
+      const text = typeof getText === 'function' ? getText() : getText;
+      if (!text) return toast('这条没有可导出的内容');
+      downloadBlob(buildDocx(text, '推演 · 对话记录'), `推演回答-${stamp()}.docx`);
+      toast('Word 已生成');
+    };
+  });
 }
 
 function renderWelcome() {
@@ -328,8 +348,9 @@ async function openSession(id) {
       } else {
         const el = document.createElement('div');
         el.className = 'msg';
-        el.innerHTML = `<div class="bubble-ai">${md(m.content)}${sourcesHtml(m.sources)}</div>`;
-        chat.appendChild(el);
+      el.innerHTML = `<div class="bubble-ai">${md(m.content)}${sourcesHtml(m.sources)}${actionsHtml(m.content)}</div>`;
+      bindExport(el, m.content);
+      chat.appendChild(el);
       }
     }
     scrollToBottom(true);
@@ -450,7 +471,8 @@ async function send(text) {
       }
     }
 
-    bubble.innerHTML = md(acc) + sourcesHtml(sources);
+    bubble.innerHTML = md(acc) + sourcesHtml(sources) + actionsHtml(acc);
+    bindExport(bubble, () => acc);
     scrollToBottom();
 
     if (!acc.trim()) {
@@ -463,9 +485,18 @@ async function send(text) {
     if (aborted) {
       bubble.innerHTML = acc ? md(acc) + '<p style="color:var(--muted);font-size:12px">（已停止）</p>' : '已停止。';
     } else {
-      bubble.innerHTML = esc(
-        String(err?.message || err).includes('401') ? '智谱 Key 无效或已过期，检查 .env' : `出错了：${err.message}`
-      );
+      const msg = String(err?.message || err);
+      let tip;
+      if (/1113|余额不足|无可用资源包|recharge|insufficient/i.test(msg)) {
+        tip = '智谱账户余额不足或无可用资源包，请充值后重试。充值后深度思考（glm-5.3）即可正常使用。';
+      } else if (/401|invalid.*key|unauthorized/i.test(msg)) {
+        tip = '智谱 Key 无效或已过期，检查 .env 或 Netlify 环境变量。';
+      } else if (/timeout|超时|abort/i.test(msg)) {
+        tip = '请求超时（深度模式输出较长，可能超过 60 秒上限）。可重试，或关掉深度思考再试。';
+      } else {
+        tip = `出错了：${msg}`;
+      }
+      bubble.textContent = tip;
     }
   } finally {
     state.streaming = false;
@@ -682,6 +713,39 @@ $('restoreBtn').addEventListener('click', async () => {
 
 chat.addEventListener('scroll', () => {
   $('topbar')?.classList.toggle('scrolled', chat.scrollTop > 4);
+});
+
+/* ---------------- 导出：知识库 Excel / 对话 Word ---------------- */
+
+/** 知识库新增元素 → Excel（表头、三张表与原库一致） */
+$('exportKbBtn').addEventListener('click', () => {
+  const extra = state.kb?.extra || {};
+  const n =
+    (extra.needs?.length || 0) + (extra.emotions?.length || 0) + (extra.traits?.length || 0);
+  if (!n) return toast('知识库还没有新增元素，聊几轮让模型补充后再导出');
+  downloadBlob(buildKBXlsx(extra), `推演-知识库新增元素-${stamp()}.xlsx`);
+  toast(`已导出 ${n} 条新增元素（Excel）`);
+});
+
+/** 当前会话全部对话 → Word */
+$('exportChatWordBtn').addEventListener('click', async () => {
+  if (!state.sessionId) return toast('当前还没有对话可导出');
+  try {
+    const res = await fetch(`/api/session/${state.sessionId}?cid=${encodeURIComponent(state.clientId)}`);
+    if (!res.ok) throw new Error('not found');
+    const data = await res.json();
+    const lines = [];
+    for (const m of data.messages || []) {
+      if (m.role === 'user') lines.push(`我：${m.content}`);
+      else lines.push(m.content || '');
+      lines.push('');
+    }
+    if (!lines.join('').trim()) return toast('这个会话还没有内容');
+    downloadBlob(buildDocx(lines.join('\n'), `推演 · ${data.session?.title || '对话记录'}`), `推演对话-${stamp()}.docx`);
+    toast('Word 已生成');
+  } catch {
+    toast('导出失败，检查网络');
+  }
 });
 
 /* ---------------- 本地数据备份 ---------------- */
