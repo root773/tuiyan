@@ -129,6 +129,13 @@ const ROOT_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
 </Relationships>`;
 
+// docx 的根关系必须指向 word/document.xml，绝不能复用 xlsx 的 ROOT_RELS（指向 xl/workbook.xml）——
+// 否则 Word 按根关系找不到主文档，直接判定文件损坏打不开。
+const DOCX_ROOT_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+
 const XLSX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>
@@ -265,7 +272,7 @@ export function buildDocx(text, title) {
 
   return makeZip([
     { name: '[Content_Types].xml', data: CT_DOCX },
-    { name: '_rels/.rels', data: ROOT_RELS },
+    { name: '_rels/.rels', data: DOCX_ROOT_RELS },
     { name: 'word/document.xml', data: document },
     { name: 'word/_rels/document.xml.rels', data: docRels },
     { name: 'word/styles.xml', data: DOCX_STYLES },

@@ -388,16 +388,27 @@ async function send(text) {
   const bubble = aiEl.querySelector('.bubble-ai');
 
   let acc = '';
+  let thinkingText = '';
   let sources = [];
   let rafPending = false;
   let sessionIdAtSend = state.sessionId;
 
+  // 深度模式：思考阶段把 reasoning 显示成"正在深度思考"，让反馈可见、不像卡死。
+  // 正文开始后折叠成一行摘要，正文照常流式渲染。
   const paint = () => {
     if (rafPending) return;
     rafPending = true;
     requestAnimationFrame(() => {
       rafPending = false;
-      bubble.innerHTML = md(acc) + '<span class="caret"></span>' + sourcesHtml(sources);
+      let thinkHtml = '';
+      if (thinkingText.trim()) {
+        if (acc) {
+          thinkHtml = `<details class="think-fold"><summary>已深度思考 ${thinkingText.length} 字 · 展开查看</summary><div class="think-body">${esc(thinkingText.slice(0, 2000))}</div></details>`;
+        } else {
+          thinkHtml = `<div class="think-live"><span class="think-label">正在深度思考…</span><span class="think-content">${esc(thinkingText.slice(-600))}</span></div>`;
+        }
+      }
+      bubble.innerHTML = thinkHtml + (acc ? md(acc) + '<span class="caret"></span>' : (thinkingText.trim() ? '' : '<div class="thinking"><i></i><i></i><i></i></div>')) + sourcesHtml(sources);
       scrollToBottom();
     });
   };
@@ -451,6 +462,9 @@ async function send(text) {
         } else if (evt.type === 'sources') {
           sources = evt.sources || [];
           paint();
+        } else if (evt.type === 'thinking') {
+          thinkingText += evt.text || '';
+          paint();
         } else if (evt.type === 'delta') {
           acc += evt.text || '';
           paint();
@@ -471,11 +485,14 @@ async function send(text) {
       }
     }
 
-    bubble.innerHTML = md(acc) + sourcesHtml(sources) + actionsHtml(acc);
-    bindExport(bubble, () => acc);
+    const thinkFold = thinkingText.trim()
+      ? `<details class="think-fold"><summary>深度思考过程（${thinkingText.length} 字）· 展开查看</summary><div class="think-body">${esc(thinkingText.slice(0, 4000))}</div></details>`
+      : '';
+    bubble.innerHTML = thinkFold + (acc ? md(acc) : '') + sourcesHtml(sources) + (acc ? actionsHtml(acc) : '');
+    if (acc) bindExport(bubble, () => acc);
     scrollToBottom();
 
-    if (!acc.trim()) {
+    if (!acc.trim() && !thinkingText.trim()) {
       bubble.classList.add('error');
       bubble.textContent = '这次没生成内容，再试一次？';
     }
@@ -487,9 +504,11 @@ async function send(text) {
     } else {
       const msg = String(err?.message || err);
       let tip;
-      if (/1113|余额不足|无可用资源包|recharge|insufficient|insufficient_balance/i.test(msg)) {
-        tip = 'DeepSeek 账户余额不足，请充值后重试。充值后深度思考（deepseek-reasoner）即可正常使用。';
-      } else if (/401|invalid.*key|unauthorized/i.test(msg)) {
+      if (/1113|余额不足|无可用资源包|recharge|insufficient_balance|Insufficient Balance/i.test(msg)) {
+        tip = 'DeepSeek 账户余额不足，充值后重试即可。';
+      } else if (/402|payment/i.test(msg)) {
+        tip = 'DeepSeek 账户余额不足，充值后重试即可。';
+      } else if (/401|invalid.*key|unauthorized|Authentication Fails/i.test(msg)) {
         tip = 'DeepSeek Key 无效或已过期，检查 .env 或 Netlify 环境变量。';
       } else if (/timeout|超时|abort/i.test(msg)) {
         tip = '请求超时（深度模式思考 + 输出较长，可能超过 60 秒上限）。可重试，或关掉深度思考再试。';
